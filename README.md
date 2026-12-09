@@ -6,7 +6,9 @@ Details are shown in our paper. Please cite it if you find this useful.
 
 > **Ryo Harada _et. al._ (2026). GTRspmix: Capturing Heterogeneity of Exchangeability Across Sites to Improve Protein Phylogenetics.** _bioRxiv_. [doi.org/10.64898/2026.06.18.729217](https://doi.org/10.64898/2026.06.18.729217)
 
-**Note**: We are planning to update scripts to use real EM instead of approximation, and implementing GTRspmix estimation in IQ-TREE.
+**Note**:
+- If you only wish to perform phylogenetic inference using our pre-trained empirical GTRspmix models (e.g., `S28pfamC60+G4`), you do not need to run this training script; these models are directly available in **IQ-TREE v3.1.3** and later.
+- We are planning to update these scripts to use an exact EM algorithm instead of the soft-partitioning approximation, and to implement native GTRspmix estimation directly in IQ-TREE.
 
 ---
 
@@ -19,8 +21,9 @@ Details are shown in our paper. Please cite it if you find this useful.
     - [Choose your running mode](#32-choose-your-running-mode)
     - [Select Parameters to be Optimized](#33-select-parameters-to-be-optimized)
 4. [Core Output Files](#4-core-output-files)
-5. [Command Examples](#5-command-examples)
-6. [Licence](#6-licence)
+5. [Command-Line Options](#5-command-line-options)
+6. [Command Examples](#6-command-examples)
+7. [Licence](#7-licence)
 
 
 ## 1. Overview
@@ -68,7 +71,7 @@ singularity run gtrspmix.sif -h
 ```
 
 ### 2.3.b. Manual Installation
-If you prefer not to use Singulairty, you have to install IQ-TREE and gotree on your system.  
+If you prefer not to use Singularity, you have to install IQ-TREE and gotree on your system.  
 Then python requirements will be installed by 
 ```
 pip install -r requirements.txt
@@ -87,7 +90,7 @@ In addition to alignment and guide tree, GTRspmix requires an initial profile mi
 
 Or
 
-- Empirical Models: Standard empirical models (C60 series and SXXCYY series) are pre-installed. You can specify these names (e.g., `--nexus-few C10 --nexus-many C60`, `--nexus C60`, and `--model S10C60`) without providing external files.
+- Empirical Models: Standard empirical models (C60 series and SXXCYY series) are pre-installed. You can specify these names (e.g., `--nexus-few C10 --nexus-many C60`, `--nexus C60`, and `--model S10pfamC60`) without providing external files.
 
 ### 3.2. Choose your running mode
 Select a mode based on your starting input.
@@ -120,8 +123,67 @@ You can control which parameters are optimized using the following flags:
 
 ---
 
+## 5. Command-Line Options
+All available flags can also be displayed by running `gtrspmix.py -h`.
 
-## 5. Command Examples
+### 5.1. Input Data (Required)
+
+| Flag | Default | Description |
+| --- | --- | --- |
+| `-s`, `--fasta` | *(Required)* | Input training multiple sequence alignment in FASTA format. |
+| `-t`, `-te`, `--tree` | *(Required)* | Input tree file in Newick format (all three flags are aliases). |
+
+### 5.2. General Flags
+
+| Flag | Default | Description |
+| --- | --- | --- |
+| `--opt-gtr` | `False` | Enable GTR exchangeability matrix optimization (Steps 1 & 2). |
+| `-o`, `--outdir` | `./GTRspmix_out_YYYYMMDD` | Output directory path for logs, cluster mappings, and optimized models. |
+| `-iqtree`, `--iqtree` | `iqtree3` | Path to the IQ-TREE executable. |
+| `-gotree`, `--gotree` | `gotree` | Path to the `gotree` executable. |
+| `-nt`, `-T` | `1` | Number of CPU threads passed to IQ-TREE. |
+| `-mem`, `--mem` | `90%` | Maximum RAM limit passed to IQ-TREE (e.g., `100G` or `90%`). |
+| `-seed`, `--seed` | *(None)* | Random number seed passed to IQ-TREE for reproducibility. |
+| `--keep-tmp` | `False` | Keep intermediate soft-partitioned sub-alignment files. **Warning**: these files can be extremely large depending on the scaling factor (`--scale-gtr` / `--scale-profile`). |
+| `--overwrite` | `False` | Overwrite an existing output directory. |
+| `-v`, `--version` | — | Show the script version and exit. |
+| `-h`, `--help` | — | Show the help message and exit. |
+
+### 5.3. Model Settings
+
+| Flag | Default | Description |
+| --- | --- | --- |
+| `-m`, `--model` | *(None)* | Name of a pre-defined GTRspmix model to use as the starting model (e.g., `S10pfamC60`) in **PreDefined** mode. |
+| `-m-gtr20`, `--m-gtr20` | `POISSON` | Initial exchangeability matrix applied to all clusters before optimization (e.g., `POISSON`, `ELM`, `LG`, `Q.pfam`). |
+| `-m-rate`, `-mrate`, `--mrate`, `--m-rate` | `G4` | Rate heterogeneity across sites (RHAS) model passed to IQ-TREE. Gamma (e.g., `G4`) and FreeRate (e.g., `R4`) models are supported. |
+| `-nf`, `--nexus-few` | *(None)* | NEXUS file (or built-in model name) with fewer profile classes (e.g., `MEOW10.nex`, `C10`) used for **SPPC** clustering. |
+| `-nm`, `--nexus-many` | *(None)* | NEXUS file (or built-in model name) with more profile classes (e.g., `MEOW60.nex`, `C60`) to be clustered in **SPPC** mode. |
+| `-km`, `--kmeans` | *(None)* | Number of clusters (exchangeability matrices) to create via **K-means++** clustering of frequency profiles (e.g., `10`). |
+| `-n`, `--nexus` | *(None)* | NEXUS profile model file (or built-in name) used for **K-means++**, **ReStart**, or profile-only optimization. |
+| `-j`, `--json` | *(None)* | Profile-to-cluster mapping JSON file (`d_cluster.json`) from a previous run, required for **ReStart** mode. |
+
+### 5.4. Convergence & Soft-Partitioning Settings
+
+| Flag | Default | Description |
+| --- | --- | --- |
+| `-me`, `--epsilon` | `10` | Convergence threshold for the overall EM loop: optimization terminates when the total log-likelihood ($\ln L$) improvement between iterations falls below this value. |
+| `-me-theta`, `--epsilon-theta` | `0.01` | Log-likelihood epsilon passed to IQ-TREE during global parameter ($\theta$) optimization (Steps 1 & 3). |
+| `-me-gtr`, `--epsilon-gtr` | `0.99` | Log-likelihood epsilon passed to IQ-TREE during GTR matrix optimization on each sub-alignment (Step 2). |
+| `--scale-gtr` | `10` | Scaling factor $b$ for soft-partitioning during GTR optimization; each site is replicated $\mathrm{round}(p \times b)$ times per cluster. |
+| `--forever` | `False` | Run iterations continuously until manually terminated (equivalent to setting `--epsilon 0.0`). |
+
+### 5.5. Profile Optimization (Experimental)
+
+| Flag | Default | Description |
+| --- | --- | --- |
+| `--opt-profile-FO` | `False` | Enable frequency profile optimization via ML estimation (`FO`) in IQ-TREE (Steps 3 & 4). |
+| `--opt-profile-F` | `False` | Enable frequency profile optimization via weighted observed frequencies (`F`) (Steps 3 & 4). |
+| `-me-pro`, `--epsilon-profile` | `0.01` | Log-likelihood epsilon passed to IQ-TREE during profile optimization (Step 4). |
+| `--scale-profile` | `1000` | Scaling factor $b$ for soft-partitioning during profile optimization. |
+
+---
+
+## 6. Command Examples
 Detailed flags can be found via `gtrspmix.py --help`. Below are typical command examples.
 
 ### Optimize 10 GTRs with MEOW60 profiles (SPPC clustering)
@@ -129,7 +191,7 @@ Detailed flags can be found via `gtrspmix.py --help`. Below are typical command 
 gtrspmix.py \
 --opt-gtr \
 -s alignment.fasta \
--t guide.treefile \
+-te guide.treefile \
 --nexus-few meow_10.nex \
 --nexus-many meow_60.nex \
 -m-gtr20 ELM \
@@ -143,7 +205,7 @@ gtrspmix.py \
 -o GTRspmix_out
 ```
 
-### Optimize 10 GTRs with MEOW60 profiles (Kmeans clustering)
+### Optimize 10 GTRs with MEOW60 profiles (K-means clustering)
 ```bash
 gtrspmix.py \
 --opt-gtr \
@@ -181,7 +243,7 @@ gtrspmix.py \
 -o GTRspmix_out_restart
 ```
 
-### Fine-ture S10pfamC60 model
+### Fine-tune S10pfamC60 model
 ```bash
 gtrspmix.py \
 --opt-gtr \
@@ -204,7 +266,7 @@ gtrspmix.py \
 --opt-gtr \
 --opt-profile-FO \
 -s alignment.fasta \
--t guide.treefile \
+-te guide.treefile \
 --nexus-few meow_10.nex \
 --nexus-many meow_60.nex \
 -m-gtr20 ELM \
@@ -240,7 +302,7 @@ gtrspmix.py \
 
 ---
 
-## 6. Licence
+## 7. Licence
 This project is licensed under the GPL-3.0 License. See the `LICENSE` file for details.
 
 
