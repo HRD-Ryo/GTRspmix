@@ -4,7 +4,7 @@ Profiles are clustered into several groups. Then each group has own GTR matrix.
 
 Details are shown in our paper. Please cite it if you find this useful.  
 
-> **Ryo Harada _et. al._ (2026). GTRspmix: Capturing Heterogeneity of Exchangeability Across Sites to Improve Protein Phylogenetics.** _bioRxiv_. [doi.org/10.64898/2026.06.18.729217](https://doi.org/10.64898/2026.06.18.729217)
+> **Ryo Harada _et al._ (2026). GTRspmix: Capturing Heterogeneity of Exchangeability Across Sites to Improve Protein Phylogenetics.** _bioRxiv_. [doi.org/10.64898/2026.06.18.729217](https://doi.org/10.64898/2026.06.18.729217)
 
 **Note**:
 - If you only wish to perform phylogenetic inference using our pre-trained empirical GTRspmix models (e.g., `S28pfamC60+G4`), you do not need to run this training script; these models are directly available in **IQ-TREE v3.1.3** and later.
@@ -55,7 +55,7 @@ Each site is allocated round($p \times b$) times to the sub-alignment, where $p$
 ## 2. Dependencies & Installation
 ### 2.1. Download GTRspmix files
 Please download the source code from the latest release in this repository.
-Unzip the downloaded archive and navigate to the directory:
+Unzip the downloaded archive and navigate to the directory.
 
 ### 2.2. Software Requirements
 GTRspmix script has been tested with following specific versions:
@@ -116,7 +116,7 @@ You can control which parameters are optimized using the following flags:
 | File | Description |
 |:--:|:--:|
 | `model_best.nex` | The final optimized model. |
-| `GTRspmix_maker.log` | The main execution log. Check this file to monitor the optimization progress, specifically the $lnL$ values for each iteration. | 
+| `GTRspmix_maker.log` | The main execution log. Check this file to monitor the optimization progress, specifically the $\ln L$ values for each iteration. | 
 | `d_cluster.json` | Cluster mapping information. This JSON file records which Profile classes belong to which GTR cluster. Essential for restarting runs or manually inspecting the model structure. | 
 | `model_X.nex` | The model file generated at iteration $X$. Essential for restarting runs. | 
 
