@@ -45,7 +45,7 @@ def get_options(start_time):
         help='[Optional] Max RAM for IQ-TREE \n(default=90%%)')
     general_group.add_argument('-seed', '--seed', type=str, action='store', \
         default=start_time.strftime('%S%f'), \
-        help='[Optional] Ramdom seed for IQ-TREE ')
+        help='[Optional] Random seed for IQ-TREE ')
     general_group.add_argument('-v', '--version', action='version', \
         version = f'%(prog)s {__version__}', \
         help=f'Show version and exit \nVersion: {__version__}')
